@@ -1,0 +1,53 @@
+// Render, alarmas, acciones y eventos
+const KB2=[[/ubicaci|zona|llegar|salir|dibuj|gps/,'Para un aviso por ubicación:\n1. En Avisos toca Nuevo recordatorio.\n2. Activa Aviso por ubicación.\n3. Rodea con el dedo la zona: la app la convierte en un círculo limpio.\n4. Elige Al llegar o Al salir, y Alarma o Mensaje.\n5. Pulsa Guardar.\nLas zonas que usas varios días se guardan y puedes subrayarlas automáticamente.'],[/archiv|adjunt|foto|pdf|document|subir/,'Para adjuntar archivos:\n1. Ve a Agenda y toca Anotar aquí.\n2. Pulsa Adjuntar y elige fotos, vídeos, audios, PDF o cualquier archivo.\n3. Pulsa Guardar.\nPara verlos todos, en Agenda toca el botón Archivos: salen ordenados por días.'],[/audio|grab|voz|micr/,'Para añadir un audio:\n1. Ve a Agenda y toca Anotar aquí.\n2. Pulsa Audio y habla.\n3. Pulsa Parar cuando termines.\n4. Pulsa Guardar.\nTambién puedes adjuntar un audio que ya tengas con Adjuntar.'],[/recordat|aviso|urgent|prior/,'Para crear un recordatorio:\n1. Ve a Avisos.\n2. Toca Nuevo recordatorio.\n3. Escribe el título.\n4. Elige tipo y prioridad.\n5. Pon la fecha, la hora y la antelación del aviso.\n6. Activa la alarma sonora si quieres que suene.\n7. Pulsa Guardar.'],[/agenda|cuaderno|nota|entrada|hoja|apunt/,'Para anotar algo:\n1. Ve a Agenda y elige el día.\n2. Toca Anotar aquí.\n3. Escribe el título y el texto.\n4. Pulsa Guardar.\nCambia de día con las flechas o deslizando la hoja.'],[/timer|temporiz|cuenta/,'Para usar el temporizador:\n1. Ve a Timer.\n2. Elige un tiempo rápido o escribe horas y minutos.\n3. Pulsa Iniciar.\nPuedes pausarlo y seguirá donde lo dejaste.'],[/alarma/,'Para poner una alarma:\n1. Ve a Timer y abre la pestaña Alarma.\n2. Elige la hora.\n3. Pulsa Activar alarma.\nSuena con la app abierta.'],[/color|tema|oscuro|letra|tamañ|texto/,'Para cambiar el aspecto:\n1. Ve a Ajustes.\n2. En Color de la interfaz elige un color.\n3. En Color de las letras elige otro y dónde se aplica.\n4. En Tema y tamaños elige claro u oscuro y mueve el tamaño del texto.'],[/widget/,'Para ver los widgets:\n1. Ve a Ajustes.\n2. En Espacios toca Widgets.\nEl 2×2 resume en pocas palabras y el 2×4 muestra tus avisos tal como los escribiste.'],[/borr|papelera|restaur|elimin/,'Para recuperar algo borrado:\n1. Ve a Ajustes.\n2. En Espacios toca Papelera.\n3. Pulsa Restaurar en el aviso que quieras, o la × para eliminarlo para siempre.']];
+function render(){const m=$('#main');if(!S.session){m.innerHTML=vLogin();$('#nav').innerHTML='';$('#modal').innerHTML='';return}const keep=m.scrollTop;m.innerHTML=({avisos:vAvisos,agenda:vAgenda,timer:vTimer,ajustes:vSet})[V]();const mo=$('#modal .md'),mt=mo?mo.scrollTop:0;$('#modal').innerHTML=vModal();const mo2=$('#modal .md');if(mo2)mo2.scrollTop=mt;m.scrollTop=keep;if(M&&M.loc)zinit();if(V=='ajustes'&&!SUB)fillInfo();
+ $('#nav').innerHTML=[['avisos','☑','Avisos'],['agenda','▦','Agenda'],['timer','◴','Timer'],['ajustes','☰','Ajustes']].map(([k,i,l])=>`<button class="${V==k?'on':''}" data-a="nav" data-v="${k}"><span>${i}</span>${l}</button>`).join('');
+ const n=new Date();$('#hd').textContent=(DAYS[n.getDay()].slice(0,3)+', '+n.getDate()+' '+MON[n.getMonth()].slice(0,3)).toUpperCase();paint()}
+function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();[0,.25].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.25,n);g.gain.exponentialRampToValueAtTime(.001,n+.2);o.start(n);o.stop(n+.22)})}catch(e){}}
+function ring(msg,quiet){$('#ring').innerHTML=`<div class="md"><p class="lb">AVISO</p><h2 style="margin:.4rem 0 1rem">${esc(msg)}</h2><button class="big" data-a="stop">${quiet?'Aceptar':'Parar'}</button></div>`;$('#ring').hidden=false;
+ if(S.snd&&!quiet){beep();clearInterval(RI);if(S.rep)RI=setInterval(beep,1500)}try{if(Notification.permission=='granted')new Notification('Cuadra',{body:msg})}catch(e){}}
+setInterval(()=>{const now=Date.now();
+ if(T.run){T.left=Math.max(0,Math.ceil((T.end-now)/1000));if(!T.left){T.run=false;ring('Temporizador terminado');render()}else paint()}
+ if(A.on&&now>=A.at){A.on=false;ring('Alarma de las '+A.t);if(V=='timer')render()}
+ let ch=0;S.rem.forEach(r=>{if(!r.done&&!r.fired&&now>=new Date(r.date)-ANT[r.ant]*6e4){r.fired=1;ch=1;ring(r.t+(r.ant?' ('+ANTL[r.ant]+')':''),!r.alarm)}});if(ch){save();render()}},250);
+function act(a,v){if(/^(mtype|mpri|malarm|mloc|msave|lmode|lhow|zclear|zhere|zsel|zauto|zsearch|zgps)$/.test(a)&&!M)return;if(/^(esave|edel|eback|rec)$/.test(a)&&!E)return;switch(a){
+ case'nav':V=v;SUB=null;E=null;AR=0;break;case'sub':SUB=v;break;case'back':SUB=null;break;
+ case'filt':F=v;break;case'sort':SORT=SORT=='pri'?'date':'pri';break;
+ case'done':{const r=S.rem.find(x=>x.id==v);if(!r)break;r.done=+!r.done;r.doneAt=r.done?lts(new Date()):'';save();break}
+ case'del':{const i=S.rem.findIndex(x=>x.id==v);if(i<0)break;S.trash.push(S.rem.splice(i,1)[0]);save();break}
+ case'rest':{const i=S.trash.findIndex(x=>x.id==v);if(i<0)break;const r=S.trash.splice(i,1)[0];r.done=0;S.rem.push(r);save();break}
+ case'purge':S.trash=S.trash.filter(x=>x.id!=v);save();break;
+ case'newr':{const h=new Date();h.setHours(h.getHours()+1,0);M={t:'',type:'tarea',pri:'media',date:lts(h),ant:0,notes:'',alarm:1,loc:0,zone:null,lmode:'llegar',lhow:'alarma'};break}
+ case'mclose':M=null;ZP=null;break;case'lmode':M.lmode=v;break;case'lhow':M.lhow=v;break;case'zclear':M.zone=null;ZP=null;break;case'zhere':MAPC=null;if(CUR)M.zone={lat:CUR.lat,lng:CUR.lng,r:100,name:''};else locate();break;case'zsel':{const z=S.zones.find(q=>q.id==v);if(!z)break;M.zone={id:z.id,name:z.name,lat:z.lat,lng:z.lng,r:z.r};ZP=null;break}case'zauto':autoZ(v);return;case'logout':Auth.logout();LG.mode='home';LG.err='';V='avisos';SUB=null;E=null;M=null;break;case'lg':LG.mode='google';break;case'le':LG.mode='email';LG.err='';break;case'lhome':LG.mode='home';LG.err='';break;case'lguest':Auth.guest();break;case'lsub':Auth.email(LG.e,LG.p).then(()=>{LG.p='';LG.err='';render()}).catch(x=>{LG.err=x.message||'No se pudo iniciar sesión.';render()});return;case'zsearch':geocode();return;case'zgps':MAPC=null;locate();break;case'bkfull':exportBackup(1);return;case'bkdata':exportBackup(0);return;case'clean':cleanFiles();break;case'pwa':if(DIP){DIP.prompt();DIP=null}break;case'mtype':M.type=v;break;case'mpri':M.pri=v;break;case'malarm':M.alarm=+!M.alarm;break;case'mloc':M.loc=+!M.loc;if(M.loc)locate();break;
+ case'msave':if(okM()){if(M.loc&&M.zone)M.zone=keepZ(M.zone);S.rem.push({...M,t:M.t.trim(),id:uid(),done:0,created:lts(new Date())});save();M=null;ZP=null;watch()}break;
+ case'dm':C=new Date(C.getFullYear(),C.getMonth(),C.getDate()+ +v);break;case'dhoy':C=new Date();break;case'dgo':C=new Date(v+'T12:00');break;
+ case'newn':{const n=new Date(C);const d=new Date();n.setHours(d.getHours(),d.getMinutes());E={id:uid(),t:'',body:'',ts:lts(n)};break}
+ case'edn':{const n=S.notes.find(x=>x.id==v);if(n)E={...n};break}case'eback':if(!S.notes.some(n=>n.id==E.id))FILES.filter(f=>f.note==E.id).forEach(f=>rmF(f.id));E=null;break;
+ case'esave':if(okE()){const i=S.notes.findIndex(n=>n.id==E.id),dy=E.ts.slice(0,10);if(i>=0)S.notes[i]=E;else S.notes.push(E);FILES.forEach(f=>{if(f.note==E.id&&f.day!=dy){f.day=dy;const{u,...r}=f;dbop('readwrite',s=>s.put(r)).catch(idbErr)}});C=new Date(E.ts);save();E=null}break;
+ case'edel':FILES.filter(f=>f.note==E.id).forEach(f=>rmF(f.id));S.notes=S.notes.filter(n=>n.id!=E.id);save();E=null;break;case'rec':rec();return;case'fdel':rmF(v);break;case'fdl':dl(v);return;case'arch':AR=1;break;case'aback':AR=0;break;
+ case'tm':TM=v;break;case'pre':T.h=Math.floor(v/60);T.m=v%60;T.total=T.left=(T.h*60+T.m)*60;break;case'cust':{const i=$('[data-i="t.m"]');i&&i.focus();return}
+ case'tstart':if(T.total>0||T.pause){T.run=true;T.pause=false;T.end=Date.now()+T.left*1000}break;
+ case'tpause':T.left=Math.ceil((T.end-Date.now())/1000);T.run=false;T.pause=true;break;
+ case'treset':T.run=T.pause=false;T.total=T.left=(T.h*60+T.m)*60;break;
+ case'aon':if(A.on)A.on=false;else if(A.t){const[h,m]=A.t.split(':'),d=new Date();d.setHours(+h,+m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);A.at=+d;A.on=true}break;
+ case'stop':clearInterval(RI);$('#ring').hidden=true;return;
+ case'acc':S.accent=v;save();apply();break;case'tc':S.tc=v;save();apply();break;case'tcauto':S.tc='auto';save();apply();break;case'scope':S.scope=v;save();apply();break;
+ case'theme':S.theme=v;save();apply();break;case'dens':S.dens=v;save();apply();break;
+ case'snd':case'rep':case'loc':S[a]=+!S[a];save();if(a=='loc')watch();break;case'test':beep();return;
+ case'notif':try{Notification.requestPermission().then(render)}catch(e){}return;
+ case'fbt':FBT=v;break;case'fsave':if(FBX.trim()){S.fb.unshift({k:FBT=='rec'?'RECOMENDACIÓN':'QUEJA',x:FBX.trim()});FBX='';save()}break;
+ case'ask':{const q=(v||CI).trim();if(!q)return;AM.push({t:q,me:1});const k=KB2.find(([re])=>re.test(q.toLowerCase()));AM.push({t:k?k[1]:'No estoy seguro de esa duda. Pregúntame cómo hacer algo con: recordatorios, agenda, archivos, audio, timer, alarma, colores, widgets o papelera.'});CI='';break}
+ }render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)return;const[o,f]=k.split('.');let v=t.type=='range'?+t.value:t.value;
+ if(o=='m'){if(f=='zn'){if(M.zone)M.zone.name=v}else M[f]=f=='ant'?+v:v;const s=$('#msave');if(s)s.disabled=!okM()}
+ else if(o=='e'){E[f]=v;const s=$('#esave');if(s)s.disabled=!okE()}
+ else if(o=='s'){S[f]=v;save();if(f=='size'){apply();$('#szl').textContent=v+'%'}}
+ else if(o=='t'){T[f]=Math.max(0,Math.min(f=='m'?59:99,parseInt(v)||0));T.total=T.left=(T.h*60+T.m)*60;paint()}
+ else if(o=='a'){A.t=v;const s=$('#aon');if(s)s.disabled=!v}
+ else if(o=='f'){FBX=v;$('#fc').textContent=v.length+' caracteres';$('#fsave').disabled=!v.trim()}
+ else if(o=='c'){CI=v}else if(o=='l'){LG[f]=v}else if(o=='z'){ZQ=v}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='ci')act('ask','')});
+let sx=0;const mn=$('#main');mn.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+mn.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(V=='agenda'&&!E&&Math.abs(dx)>70&&e.target.closest('.pg'))act('dm',dx<0?1:-1)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.fi=='bk'){importBackup(t.files[0]);t.value=''}else if(t.dataset&&t.dataset.fi&&(t.dataset.fi!='note'||E)){const n=t.dataset.fi=='note';addFiles(t.files,n?E.ts.slice(0,10):key(new Date()),n?E.id:'');t.value=''}});

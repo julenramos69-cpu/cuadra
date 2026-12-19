@@ -1,0 +1,6 @@
+{
+ "name": "cuadra",
+ "version": "2.0.0",
+ "private": true,
+ "scripts": {"serve": "npx serve www","sync": "npx cap sync","android": "npx cap open android","ios": "npx cap open ios"}
+}

@@ -1,0 +1,6 @@
+{
+ "appId": "com.example.cuadra",
+ "appName": "Cuadra",
+ "webDir": "www",
+ "server": {"androidScheme": "https"}
+}
